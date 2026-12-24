@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Neon Rush: Coin Hunter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080d20;color:#fff;font-family:system-ui,Arial;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:12px}
+.wrap{width:min(100%,500px);text-align:center}.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.title{font-weight:900;font-size:clamp(20px,5vw,30px);color:#7cf7ff;text-shadow:0 0 14px #00d9ff}
+button{border:0;border-radius:12px;background:#1b2a50;color:white;font-weight:700;padding:12px 16px;font-size:16px;cursor:pointer}
+canvas{width:100%;height:auto;aspect-ratio:360/560;background:linear-gradient(#101a3c,#070b1c);border:2px solid #30d9ff;border-radius:16px;box-shadow:0 0 24px #00b9ff44;touch-action:none}
+.controls{display:flex;justify-content:center;gap:12px;margin-top:10px}.controls button{width:90px;font-size:24px;background:#263c70}.hint{color:#a8b8d9;font-size:13px;margin-top:8px}
+</style>
+</head>
+<body><div class="wrap">
+<div class="top"><div class="title">⚡ NEON RUSH<br><small style="font-size:14px;color:#ffdf66">COIN HUNTER</small></div><div>Coins: <b id="score">0</b><br>Best: <b id="best">0</b></div><button id="start">Start / Restart</button></div>
+<canvas id="game" width="360" height="560"></canvas>
+<div class="controls"><button id="left">◀</button><button id="jump">▲</button><button id="right">▶</button></div>
+<div class="hint">Move with ◀ ▶ or keyboard arrows. Jump with ▲ / Space. Collect gold coins and dodge red blocks!</div>
+</div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d'),scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+let player,items,score,best=+(localStorage.neonBest||0),running=false,over=false,keys={},frame=0;
+bestEl.textContent=best;
+function reset(){player={x:160,y:470,w:34,h:42,vy:0};items=[];score=0;frame=0;running=true;over=false;scoreEl.textContent=0}
+document.getElementById('start').onclick=reset;
+function keydown(e){keys[e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();if(!running&&(e.key==='Enter'))reset()}
+function keyup(e){keys[e.key]=false}window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);
+function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))}
+bind('left','ArrowLeft');bind('right','ArrowRight');bind('jump','ArrowUp');
+function spawn(){let coin=Math.random()<.68;items.push({x:20+Math.random()*300,y:-30,r:coin?12:17,coin,spd:2.5+Math.min(score/80,3)})}
+function draw(){ctx.clearRect(0,0,360,560);ctx.strokeStyle='#182958';for(let x=0;x<360;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,560);ctx.stroke()}for(let y=0;y<560;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(360,y);ctx.stroke()}
+items.forEach(o=>{ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fillStyle=o.coin?'#ffdc42':'#ff315e';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=15;ctx.fill();ctx.shadowBlur=0;if(o.coin){ctx.fillStyle='#7b4b00';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillText('$',o.x,o.y+5)}});
+ctx.fillStyle='#53f4ff';ctx.shadowColor='#00d9ff';ctx.shadowBlur=20;ctx.fillRect(player.x,player.y,player.w,player.h);ctx.shadowBlur=0;ctx.fillStyle='#102345';ctx.fillRect(player.x+7,player.y+9,7,7);ctx.fillRect(player.x+21,player.y+9,7,7);
+if(!running){ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 25px Arial';ctx.fillText(over?'GAME OVER':'READY TO RUN!',180,250);ctx.font='16px Arial';ctx.fillText(over?'Tap Start / Restart':'Press Start to play',180,282)}}
+function tick(){if(running){frame++;if(keys.ArrowLeft||keys.a)player.x-=4.5;if(keys.ArrowRight||keys.d)player.x+=4.5;if((keys.ArrowUp||keys[' '])&&player.y>=470)player.vy=-12;player.vy+=.55;player.y+=player.vy;if(player.y>470){player.y=470;player.vy=0}player.x=Math.max(0,Math.min(326,player.x));if(frame%45===0)spawn();items.forEach(o=>o.y+=o.spd);items=items.filter(o=>{if(Math.abs(player.x+17-o.x)<o.r+16&&Math.abs(player.y+21-o.y)<o.r+20){if(o.coin){score+=1;scoreEl.textContent=score}else{running=false;over=true}return false}return o.y<590});if(score>best){best=score;bestEl.textContent=best;localStorage.neonBest=best}}draw();requestAnimationFrame(tick)}tick();
+</script></body></html>
